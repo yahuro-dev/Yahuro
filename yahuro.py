@@ -1,4 +1,3 @@
-
 import requests
 import speech_recognition as sr
 import pyttsx3
@@ -11,6 +10,10 @@ SYSTEM_PROMPT = (
     "Answer in one or two short sentences, in plain text with no lists or formatting."
 )
 EXIT_WORDS = ["stop", "exit", "quit", "goodbye"]
+MAX_HISTORY_MESSAGES = 12  # 6 question-and-answer pairs
+
+# ---------- Conversation memory (short-term) ----------
+history = []
 
 # ---------- Voice output ----------
 def speak(text):
@@ -21,6 +24,7 @@ def speak(text):
     engine.say(text)
     engine.runAndWait()
     engine.stop()
+
 # ---------- Voice input ----------
 def listen():
     recognizer = sr.Recognizer()
@@ -44,20 +48,27 @@ def listen():
 
 # ---------- AI brain ----------
 def ask_ai(question):
+    history.append({"role": "user", "content": question})
+
+    messages = [{"role": "system", "content": SYSTEM_PROMPT}]
+    messages += history[-MAX_HISTORY_MESSAGES:]
+
     payload = {
         "model": MODEL,
-        "messages": [
-            {"role": "system", "content": SYSTEM_PROMPT},
-            {"role": "user", "content": question},
-        ],
+        "messages": messages,
         "stream": False,
     }
+
     try:
         response = requests.post(OLLAMA_URL, json=payload, timeout=120)
         response.raise_for_status()
-        return response.json()["message"]["content"].strip()
+        answer = response.json()["message"]["content"].strip()
     except requests.exceptions.RequestException:
+        history.pop()  # remove the question that failed
         return "Sorry, I could not reach my local AI brain. Please check that Ollama is running."
+
+    history.append({"role": "assistant", "content": answer})
+    return answer
 
 # ---------- Main loop ----------
 speak("Hello! Yahuro is online.")
