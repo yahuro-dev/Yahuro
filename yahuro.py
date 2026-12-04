@@ -13,15 +13,14 @@ SYSTEM_PROMPT = (
 EXIT_WORDS = ["stop", "exit", "quit", "goodbye"]
 
 # ---------- Voice output ----------
-engine = pyttsx3.init()
-engine.setProperty("rate", 175)
-engine.setProperty("volume", 1.0)
-
 def speak(text):
     print("Yahuro:", text)
+    engine = pyttsx3.init()
+    engine.setProperty("rate", 175)
+    engine.setProperty("volume", 1.0)
     engine.say(text)
     engine.runAndWait()
-
+    engine.stop()
 # ---------- Voice input ----------
 def listen():
     recognizer = sr.Recognizer()
