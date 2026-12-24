@@ -86,3 +86,7 @@ The yahuro-v2 GGUF model file is not in this repo yet; place yahuro-v2-Q4_K_M.gg
 ## Privacy, plainly
 
 The brain, dashboard, actions and Piper voice run locally. Optional cloud features send data out only when you add keys: Gemini (questions), Deepgram (speech), Cartesia (voice synthesis), Voyage (memory embeddings). With no keys in .env, nothing leaves your machine.
+
+## Licence
+
+MIT © Yash Singh. You may use, modify and share this code, including commercially, only if the copyright notice and this licence stay with it — credit to Yash Singh is required. Removing the name/notice removes your permission to use it.
