@@ -1,5 +1,41 @@
-.venv/
+# Secrets
+.env
+*.env
+!.env.example
+
+# Python
 __pycache__/
 *.pyc
-.env
-yahuro_backup.py
+.venv/
+.venv_backup*/
+.yahuro-fast/
+venv/
+
+# Personal data — never commit
+memories.jsonl
+evolution_log.jsonl
+*.db
+*.sqlite
+*.sqlite3
+memory/
+logs/
+*.log
+
+# Voice / media generated at runtime
+*.wav
+*.mp3
+*.ogg
+screenshots/
+
+# Models (download separately, see README)
+*.gguf
+*.onnx
+*.bin
+models/
+
+# Backups and editor files
+*backup*
+*before_*
+*_pre_*
+.vscode/
+.idea/

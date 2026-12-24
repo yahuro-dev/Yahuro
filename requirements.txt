@@ -1,0 +1,15 @@
+# Yahuro core dependencies (Windows, Python 3.11+)
+requests>=2.31
+SpeechRecognition>=3.10
+pyttsx3>=2.90
+edge-tts>=6.1
+pygame>=2.5
+psutil>=5.9
+Pillow>=10.0
+pywebview>=4.4
+piper-tts>=1.2
+
+# Optional, depending on your setup:
+# PyAudio>=0.2.14        # microphone capture (may need a wheel on Windows)
+# vosk>=0.3.45           # offline standby wake-word recogniser
+# faster-whisper>=1.0    # offline speech recognition
