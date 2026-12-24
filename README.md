@@ -66,3 +66,23 @@ Detailed module-level setup lives with each component as it is published.
 - Local-first and free/open-source where possible; cloud credits are a bonus, never a dependency.
 - Verify on the real machine before claiming a feature works.
 - Document setup steps, limitations and testing.
+
+
+## Quick start
+
+```
+git clone https://github.com/yahuro-dev/Yahuro.git
+cd Yahuro
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+copy .env.example .env
+ollama create yahuro-v2 -f Modelfile
+python yahuro_dashboard.py
+```
+
+The yahuro-v2 GGUF model file is not in this repo yet; place yahuro-v2-Q4_K_M.gguf beside the Modelfile before creating the model, or set MODEL in yahuro.py to any Ollama model you have (for example qwen2.5:3b).
+
+## Privacy, plainly
+
+The brain, dashboard, actions and Piper voice run locally. Optional cloud features send data out only when you add keys: Gemini (questions), Deepgram (speech), Cartesia (voice synthesis), Voyage (memory embeddings). With no keys in .env, nothing leaves your machine.
