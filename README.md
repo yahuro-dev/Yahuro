@@ -8,80 +8,59 @@ Yahuro is a personal AI-assistant project (JARVIS-inspired) that combines voice 
 
 ## Current status
 
-**Stage:** Phase 5 – custom local model, persistent memory, live tools and a full voice pipeline.
+**Stage:** Phase 5 - custom local model, persistent memory, live tools and a full voice pipeline.
 
 What works today (tested on Windows 11):
 
 - **Custom local brain (Yahuro V2):** a Qwen2.5-3B model fine-tuned with QLoRA on a curated assistant dataset, exported to GGUF and run locally through Ollama. Answers offline, emits clean JSON tool calls, and is honest about live data it cannot know instead of inventing numbers.
 - **Online teacher (optional):** when internet is available, hard questions can go to a cloud model; every answer is logged locally as training data, so the local model keeps learning from real use. Offline, the local brain answers alone.
-- **Voice pipeline:** wake-word detection ("Hey Yahuro"), speech-to-text (faster-whisper), text-to-speech with a custom voice, and a voice-to-voice mode. A push-to-talk fallback and a text chat are always available.
-- **Persistent memory** — a SQLite store of facts, preferences and past conversations that survives restarts, with search and summaries.
-- **Live tools:** web search, weather, news, time/date, system information, file and app launching, reminders and notes, with a tool-call loop that feeds results back into the model.
-- **Desktop app:** a local dashboard with chat, voice status, memory view, system stats and settings. It auto-starts the local model server and opens in the browser.
+- **Persistent memory:** conversations are embedded and stored locally; relevant memories are recalled automatically.
+- **Live tools:** current time/date, calculator, weather, news headlines, gold/silver rates, currency conversion, web search.
+- **Voice pipeline:** wake-word standby (ignores everything until called), cloud speech-to-text with keyboard push-to-talk fallback, text-to-speech replies.
+- **Desktop automation:** open/close apps and websites by voice, volume control, with confirmation gates for sensitive actions.
+- **Dashboard UI:** a desktop dashboard with voice state, text input and status panels.
+- **Smart-home hooks:** ESP32-based light/fan control in progress.
 
-## Try it
+## Safety and privacy principles
 
-**Easiest — Windows installer:** download the latest `Yahuro-Setup` from the Releases page and run it. It is a self-contained install (no Python needed): double-click the Yahuro shortcut and the dashboard opens. The first run downloads the local model (about 1.9 GB), then it works offline.
+- No API keys, tokens, passwords or personal data in source control; secrets live in a local `.env` file that is never committed.
+- Memories and logs stay on the user's machine and can be viewed and deleted.
+- Destructive or sensitive actions require explicit confirmation enforced in code, not just in the model prompt.
+- The assistant must say when it does not know live information instead of guessing.
 
-**From source (developers):**
+## Architecture
 
-```bash
-git clone https://github.com/monstergamingym-droid/Yahuro.git
-cd Yahuro
-# Windows: double-click install.bat (one-click setup), then start.bat
-```
+1. Microphone audio is captured; in standby only wake words activate the assistant.
+2. Speech-to-text converts the command to text (cloud STT with an offline fallback path).
+3. A router decides: live tool, local model, or optional cloud teacher.
+4. Relevant local memories are recalled and added to context.
+5. The reply is spoken sentence-by-sentence so long answers start playing immediately.
 
-The installer sets up a virtual environment, installs dependencies, installs Ollama and pulls the model. See `docs/` for manual setup and configuration.
+## Setup (Windows)
 
-## System requirements
+1. Install Python 3.12 and Ollama.
+2. Create a virtual environment and install the voice/automation libraries.
+3. Create a local Ollama model from the fine-tuned GGUF with the provided Modelfile, or pull a base Qwen2.5 model.
+4. Copy `.env.example` to `.env` and add your own API keys for the optional cloud services. Never commit `.env`.
+5. Run the dashboard entry point.
 
-- Windows 10/11 (the dashboard and brain also run on Linux/macOS from source; voice and automation are Windows-first)
-- 8 GB RAM minimum (16 GB recommended for smooth voice + model together)
-- About 6 GB free disk space (app, voice models and the local brain)
-- No dedicated GPU required — the model is quantized to run on CPU
-- Microphone and speakers for voice features (text-only use needs neither)
-
-## How it works
-
-```text
-You (voice or text)
-  -> wake word / push-to-talk -> speech-to-text
-  -> Yahuro brain (local Yahuro V2 model via Ollama)
-       -> memory (SQLite) + live tools (web, weather, system, files)
-       -> optional online teacher for hard questions (logged for training)
-  -> reply -> text-to-speech + dashboard
-```
-
-Everything runs on your machine. The only network calls are the ones you enable: live tools (search/weather/news) and the optional online teacher.
-
-## Training the brain
-
-Yahuro V2 is trained in the open: the dataset, training notebook and evaluation live in `training/`. The recipe is QLoRA fine-tuning of a 2.5–3B base model on assistant-style conversations with tool calls, then GGUF export for Ollama. Retraining on your own data is a documented, repeatable step — see `training/README.md`.
+Detailed module-level setup lives with each component as it is published.
 
 ## Roadmap
 
-- Smarter memory: automatic fact extraction and long-term summaries
-- More tools: calendar, email, smart-home devices
-- Faster voice: lower-latency streaming speech in and out
-- Packaging: signed installer, auto-update, ready-to-run model bundle
-- A bigger brain when hardware allows, with the same local-first design
+1. Voice engine (done)
+2. Local AI brain (done)
+3. Custom fine-tuned model V1/V2 (done)
+4. Persistent memory with recall (done)
+5. Live tools and desktop automation with confirmation gates (done)
+6. Smart-home integration: lights, fans, AC, TV (in progress)
+7. Fully offline speech-to-text and text-to-speech
+8. Model V3 trained on the evolution log plus targeted fixes
+9. Room-level awareness: microphones, motion detection, greetings
 
-## Why build it this way
+## Development principles
 
-Most assistants send everything to the cloud. Yahuro explores the opposite: a capable assistant that lives on your own computer, remembers what you teach it, and keeps working when the internet does not. Cloud help is a teacher, not a landlord.
-
-## What is coming next
-
-The next milestones are a signed public installer with a first-run setup wizard, a no-GPU performance pass so the voice pipeline feels instant on modest laptops, and a public demo video. Contributions, issues and ideas are welcome.
-
-## Performance notes
-
-On a typical 8 GB RAM laptop with no dedicated GPU, expect roughly:
-
-- Model load on first start: 5–15 seconds (instant after that, it stays warm)
-- Short text answer: 5–30 seconds depending on length
-- Voice round trip (speak, think, reply): 10–30 seconds
-- Memory search and tool calls: under a second each
-- Idle footprint: about 2–5% CPU and 1–2 GB RAM with the model loaded
-
-These numbers come from local testing.
+- Start with a small, working feature before adding complexity.
+- Local-first and free/open-source where possible; cloud credits are a bonus, never a dependency.
+- Verify on the real machine before claiming a feature works.
+- Document setup steps, limitations and testing.
