@@ -13,11 +13,11 @@ Yahuro is a personal AI-assistant project (JARVIS-inspired) that combines voice 
 What works today (tested on Windows 11):
 
 - **Custom local brain (Yahuro V2):** a Qwen2.5-3B model fine-tuned with QLoRA on a curated assistant dataset, exported to GGUF and run locally through Ollama. Answers offline, emits clean JSON tool calls, and is honest about live data it cannot know instead of inventing numbers.
-- **Online teacher (optional):** when internet is available, hard questions can go to a cloud model; every answer is logged locally as training data, so the local model keeps learning from real use. Offline, the local brain answers alone.
-- **Persistent memory:** conversations are embedded and stored locally; relevant memories are recalled automatically.
-- **Live tools:** current time/date, calculator, weather, news headlines, gold/silver rates, currency conversion, web search.
-- **Voice pipeline:** wake-word standby (ignores everything until called), cloud speech-to-text with keyboard push-to-talk fallback, text-to-speech replies.
-- **Desktop automation:** open/close apps and websites by voice, volume control, with confirmation gates for sensitive actions.
+- **Online teacher (optional):** when internet is available, hard questions can go to a cloud model; every answer is logged locally as training data for the next model version. Offline, the local brain answers alone.
+- **Persistent memory:** conversations are embedded and stored locally; relevant memories are recalled before answering, so the assistant remembers context across restarts.
+- **Live tools:** current time/date, calculator, weather, news headlines, gold/silver rates, currency conversion, Wikipedia lookup and battery status, all through free public APIs.
+- **Voice pipeline:** wake-word standby (ignores everything until called), cloud speech-to-text with keyword hints for names and commands, natural text-to-speech with an automatic offline voice fallback if the cloud voice ever expires or fails.
+- **Desktop automation:** open/close apps and websites by voice, volume control, with confirmation gates in code before destructive actions such as shutdown.
 - **Dashboard UI:** a desktop dashboard with voice state, text input and status panels.
 - **Smart-home hooks:** ESP32-based light/fan control in progress.
 
