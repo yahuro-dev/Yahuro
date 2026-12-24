@@ -14,12 +14,12 @@ What works today (tested on Windows 11):
 
 - **Custom local brain (Yahuro V2):** a Qwen2.5-3B model fine-tuned with QLoRA on a curated assistant dataset, exported to GGUF and run locally through Ollama. Answers offline, emits clean JSON tool calls, and is honest about live data it cannot know instead of inventing numbers.
 - **Online teacher (optional):** when internet is available, hard questions can go to a cloud model; every answer is logged locally as training data, so the local model keeps learning from real use. Offline, the local brain answers alone.
-- **Persistent memory:** a SQLite store of facts and conversation summaries that survives restarts. Relevant memories are recalled automatically before each reply, so the assistant remembers names, preferences and past topics.
-- **Live tools:** a tool router that detects when a question needs real data and calls the right tool - current time/date, calculator, weather, news headlines, gold/silver rates, currency conversion and web search - then answers from the tool result instead of guessing.
-- **Voice pipeline:** wake-word standby (ignores everything until called), cloud speech-to-text with a keyboard push-to-talk fallback, sentence-by-sentence text-to-speech replies, and barge-in so you can interrupt a long answer.
-- **Desktop automation:** open/close apps and websites by voice, control volume, and run common system actions, with confirmation gates in code for anything sensitive or destructive.
-- **Dashboard UI:** a desktop dashboard with live voice state (standby/listening/thinking/speaking), a text input box, conversation history, memory viewer and system status panels.
-- **Smart-home hooks:** ESP32-based light/fan control in progress, designed to be driven by the same tool router as the desktop actions.
+- **Persistent memory:** conversations are embedded and stored locally; relevant memories are recalled automatically.
+- **Live tools:** current time/date, calculator, weather, news headlines, gold/silver rates, currency conversion, web search.
+- **Voice pipeline:** wake-word standby (ignores everything until called), cloud speech-to-text with keyboard push-to-talk fallback, text-to-speech replies.
+- **Desktop automation:** open/close apps and websites by voice, volume control, with confirmation gates for sensitive actions.
+- **Dashboard UI:** a desktop dashboard with voice state, text input and status panels.
+- **Smart-home hooks:** ESP32-based light/fan control in progress.
 
 ## Safety and privacy principles
 
