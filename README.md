@@ -38,6 +38,8 @@ What works today (tested on Windows 11):
 
 ## Setup (Windows)
 
+`git clone https://github.com/yahuro-dev/Yahuro.git`
+
 1. Install Python 3.12 and Ollama.
 2. Create a virtual environment and install the voice/automation libraries.
 3. Create a local Ollama model from the fine-tuned GGUF with the provided Modelfile, or pull a base Qwen model to start.
