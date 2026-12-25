@@ -87,6 +87,15 @@ The yahuro-v2 GGUF model file is not in this repo yet; place yahuro-v2-Q4_K_M.gg
 
 The brain, dashboard, actions and Piper voice run locally. Optional cloud features send data out only when you add keys: Gemini (questions), Deepgram (speech), Cartesia (voice synthesis), Voyage (memory embeddings). With no keys in .env, nothing leaves your machine.
 
+## Get Yahuro / support the project
+
+- **Website:** https://yahuro-dev.github.io/Yahuro/
+- **Packaged version ($19):** https://yahuro-dev.itch.io/yahuro
+- **Star the repo** if Yahuro helps you — it helps others find the project.
+- **AI voice tool in the toolkit — ElevenLabs:** https://try.elevenlabs.io/txwaoto70lf1
+  Disclosure: that's an affiliate link, so I may earn a commission if you
+  sign up through it, at no extra cost to you.
+
 ## Licence
 
 MIT © Yash Singh. You may use, modify and share this code, including commercially, only if the copyright notice and this licence stay with it — credit to Yash Singh is required. Removing the name/notice removes your permission to use it.
