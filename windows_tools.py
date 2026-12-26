@@ -17,7 +17,11 @@ def handle(command):
         _pending = None
         if time.monotonic() < expires:
             if s in ('confirm '+action, 'confirm '+action+' computer'):
-                subprocess.Popen(['shutdown.exe','/r' if action=='restart' else '/s','/t','30'],creationflags=0x08000000)
+                # YH-027: verify Windows accepted it; never claim a shutdown
+                # is scheduled when shutdown.exe exited with an error.
+                result = subprocess.run(['shutdown.exe','/r' if action=='restart' else '/s','/t','30'],capture_output=True,text=True,timeout=10,creationflags=0x08000000)
+                if result.returncode != 0:
+                    return f'Windows refused the {action}, sir. shutdown.exe exited with code {result.returncode}; nothing is scheduled.'
                 return f'{action.capitalize()} requested in thirty seconds, sir. Say abort shutdown to cancel.'
             if s in ('cancel','never mind','no'): return 'Cancelled, sir.'
     try:
@@ -28,7 +32,7 @@ def handle(command):
         if s in ('abort shutdown','abort restart','cancel shutdown'):
             subprocess.run(['shutdown.exe','/a'],check=True,creationflags=0x08000000)
             return 'Pending Windows shutdown or restart cancelled, sir.'
-        if s.startswith('confirm '): return 'No matching pending confirmation, sir.'
+        if s in ('confirm shutdown','confirm restart','confirm shutdown computer','confirm restart computer'): return 'No matching pending confirmation, sir.'
         m = re.fullmatch(r'(?:set|change|increase|decrease|lower|raise) (?:the )?brightness(?: to)? (\d{1,3})(?:\s*(?:%|percent))?',s)
         if m:
             n=int(m[1])

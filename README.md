@@ -1,10 +1,10 @@
 # Yahuro
 
-Yahuro is a personal AI-assistant project (JARVIS-inspired) that combines voice interaction, a local AI model, desktop automation and smart-home control. It is an independent learning project, built one small, tested step at a time, with a local-first design: the core brain runs on the user's own computer, and cloud services are optional helpers, never a requirement.
+Yahuro is a personal AI-assistant project (JARVIS-inspired) that combines voice interaction, a local AI model, desktop automation and smart-home control. It is an independent learning project, built one small, tested step at a time, with a local-first design: the core brain runs on the user's own computer, and keyed cloud services are optional helpers, never a requirement. Some keyless voice and live-data features still use the internet when they run — see [Privacy, plainly](#privacy-plainly).
 
 ![Yahuro dashboard](dashboard.png)
 
-**Built for low-end devices, fully editable.** Yahuro's custom V2 brain is a 3B model quantized to about 1.9 GB, designed to run on an ordinary laptop with 8 GB RAM and no dedicated GPU. Every part is yours to change: retrain the model on your own dataset, swap voices, add tools, restyle the dashboard, or run it completely offline. No subscription is required for the core assistant.
+**Built for low-end devices, fully editable.** Yahuro's custom V2 brain is a 3B model quantized to about 1.9 GB, designed to run on an ordinary laptop with 8 GB RAM and no dedicated GPU. Every part is yours to change: retrain the model on your own dataset, swap voices, add tools, or restyle the dashboard. The local brain can answer offline; the default speech and live-data features need the internet unless you replace them with offline alternatives. No subscription is required for the core assistant.
 
 ## Current status
 
@@ -24,7 +24,7 @@ What works today (tested on Windows 11):
 ## Safety and privacy principles
 
 - No API keys, tokens, passwords or personal data in source control; secrets live in a local `.env` file that is git-ignored.
-- Memories and logs stay on the user's machine and can be viewed and deleted.
+- Memories and logs are stored on the user's machine and can be viewed and deleted; if the optional Voyage embedding key is configured, memory text is sent to Voyage to compute embeddings (see [Privacy, plainly](#privacy-plainly)).
 - Destructive or sensitive actions require explicit confirmation enforced in code, not just in the model prompt.
 - The assistant must say when it does not know live information instead of guessing.
 
@@ -40,11 +40,13 @@ What works today (tested on Windows 11):
 
 `git clone https://github.com/yahuro-dev/Yahuro.git`
 
-1. Install Python 3.12 and Ollama.
-2. Create a virtual environment and install the voice/automation libraries.
-3. Create a local Ollama model from the fine-tuned GGUF with the provided Modelfile, or pull a base Qwen model to start.
-4. Copy `.env.example` to `.env` and add your own API keys for the optional cloud services. Never commit `.env`.
+1. Install 64-bit Python 3.11 or 3.12 (setup enforces this) and Ollama.
+2. Create a virtual environment and install the voice/automation libraries (`pip install -r requirements.txt`, which includes PyAudio for the microphone).
+3. **Start with the base model first** — the custom V2 GGUF is not in this repo yet: `ollama pull qwen2.5:3b`, then, if you do not already have a `yahuro-v2` model, alias the base model to the name the code expects: `ollama cp qwen2.5:3b yahuro-v2`. Later, when you have the fine-tuned GGUF, replace that alias by creating the real model from the provided Modelfile.
+4. Copy `.env.example` to `.env` and add your own API keys for the optional cloud services (for Cartesia, both `CARTESIA_API_KEY` and `CARTESIA_VOICE_ID`). Never commit `.env`.
 5. Run the dashboard entry point.
+
+On Windows you can instead run `setup.bat`, which checks the Python version, installs dependencies, pulls the base model, aliases it as above only if `yahuro-v2` does not already exist, and creates `.env`. If any step fails it reports the error and exits non-zero instead of claiming success.
 
 Detailed module-level setup lives with each component as it is published.
 
@@ -77,15 +79,28 @@ python -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt
 copy .env.example .env
-ollama create yahuro-v2 -f Modelfile
+ollama pull qwen2.5:3b
+ollama cp qwen2.5:3b yahuro-v2
 python yahuro_dashboard.py
 ```
 
-The yahuro-v2 GGUF model file is not in this repo yet; place yahuro-v2-Q4_K_M.gguf beside the Modelfile before creating the model, or set MODEL in yahuro.py to any Ollama model you have (for example qwen2.5:3b).
+Start with the base model above: the custom yahuro-v2 GGUF model file is not in this repo yet, so the `ollama cp` line aliases the base `qwen2.5:3b` model to the `yahuro-v2` name the code expects (skip that line if you already have a real `yahuro-v2` model — it would overwrite it). When you have the GGUF, place yahuro-v2-Q4_K_M.gguf beside the Modelfile and run `ollama create yahuro-v2 -f Modelfile` to replace the alias with the fine-tuned model. Alternatively, set MODEL in yahuro.py to any Ollama model you have (for example qwen2.5:3b).
+
+Requires 64-bit Python 3.11 or 3.12.
 
 ## Privacy, plainly
 
-The brain, dashboard, actions and Piper voice run locally. Optional cloud features send data out only when you add keys: Gemini (questions), Deepgram (speech), Cartesia (voice synthesis), Voyage (memory embeddings). With no keys in .env, nothing leaves your machine.
+The Ollama brain, dashboard, desktop actions and local voices (Piper/pyttsx3, when used) run on your machine, and memories/logs are stored locally.
+
+**Having no keys in `.env` does not mean nothing leaves your machine.** Some default features are keyless but online, and they send data out whenever they run:
+
+- **Google speech recognition** (`recognize_google`, the fallback when Deepgram is not configured): your recorded speech audio is sent to Google to transcribe.
+- **Edge TTS** (the fallback voice): the reply text is sent to Microsoft's Edge speech service to synthesize.
+- **Live tools** (weather, news, gold/silver, currency, Wikipedia, web search): your query terms are sent to those public APIs/sites.
+
+Keyed cloud features send data only when you add keys and they run: Gemini/OpenRouter (questions), Deepgram (speech audio), Cartesia (reply text for voice synthesis), Voyage (memory embedding text).
+
+For a fully offline run, disconnect from the internet: the local model still answers, but the online speech/live features above will fail or fall back to local voices, and live data will be unavailable.
 
 ## Get Yahuro / support the project
 

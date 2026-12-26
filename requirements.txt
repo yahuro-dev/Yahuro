@@ -4,5 +4,6 @@ pygame
 pyttsx3
 edge-tts
 SpeechRecognition
+PyAudio
 pycaw
 comtypes

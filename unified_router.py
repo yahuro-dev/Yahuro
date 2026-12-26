@@ -13,6 +13,7 @@ import audio_control
 _context = None
 _until = 0.0
 _pending = False
+_pending_appliance = None  # (device, state, expiry) awaiting confirmation
 
 ONES = dict(zip('zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(), range(20)))
 TENS = dict(zip('twenty thirty forty fifty sixty seventy eighty ninety'.split(), range(20, 100, 10)))
@@ -56,9 +57,29 @@ def volume_action(command):
     return audio_control.handle(command) or 'I could not interpret that volume command, sir.'
 
 
+def _execute_appliance(device, state):
+    if device == 'all':
+        if state == 'off':
+            if room.control('all', 'off'):
+                return 'Both off commands accepted, sir.'
+            return 'I could not reach the ESP32, sir.'
+        light_ok = room.control('light', 'on')
+        fan_ok = room.control('fan', 'on')
+        if light_ok and fan_ok:
+            return 'Both on commands accepted, sir.'
+        if light_ok:
+            return 'Light command accepted, but fan command failed, sir.'
+        if fan_ok:
+            return 'Fan command accepted, but light command failed, sir.'
+        return 'Neither appliance responded, sir.'
+    if room.control(device, state):
+        return f'{device.capitalize()} command accepted: {state}, sir.'
+    return f'I could not control the {device}, sir.'
+
+
 def handle(command):
     command = re.sub(r'^(?:(?:now|okay|ok|alright|please|then|actually)\\s*[, ]\\s*)+', '', command.strip(), flags=re.I)
-    global _context, _pending
+    global _context, _pending, _pending_appliance
     import productivity
     result = productivity.handle(command)
     if result is not None:
@@ -71,8 +92,23 @@ def handle(command):
         _context, _pending = None, False
     if s in ('cancel', 'never mind', 'forget it'):
         _context, _pending = None, False
+        _pending_appliance = None
         return 'Cancelled, sir.'
+    # YH-015: execute an appliance action only after explicit confirmation.
+    confirm = re.fullmatch(r'confirm (light|fan|all|both) (on|off)', s)
+    if confirm:
+        device = 'all' if confirm.group(1) in ('all', 'both') else confirm.group(1)
+        state = confirm.group(2)
+        pending = _pending_appliance
+        _pending_appliance = None
+        if pending and pending[0] == device and pending[1] == state \
+                and time.monotonic() < pending[2]:
+            return _execute_appliance(device, state)
+        return 'No matching pending appliance confirmation, sir.'
     # Resolve abbreviated follow-ups only in an active volume context.
+    if _pending and _context == 'volume' and re.fullmatch(r'(?:minus|negative)\s+.+|-\d+', s):
+        _context, _pending = None, False
+        return 'Please specify a volume between zero and one hundred, sir.'
     n = number(s) if _pending and _context == 'volume' else None
     if n is not None:
         return volume_action(f'set volume to {n}')
@@ -104,6 +140,9 @@ def handle(command):
     m = re.fullmatch(r'(?:(?:set|increase|decrease|reduce|raise|lower|change) volume|volume(?: (?:set|increase|decrease|reduce|raise|lower|change))?)(?: to| at)?(?: (.*))?', v)
     if m:
         arg = m.group(1) or ''
+        if re.fullmatch(r'(?:minus|negative)\s+.+|-\d+(?: percent)?', arg):
+            _context, _pending = None, False
+            return 'Please specify a volume between zero and one hundred, sir.'
         n = number(arg)
         if n is not None:
             return volume_action(f'set volume to {n}')
@@ -140,22 +179,9 @@ def handle(command):
         }
 
         if target in all_aliases:
-            if state == 'off':
-                if room.control('all', 'off'):
-                    return 'Both off commands accepted, sir.'
-                return 'I could not reach the ESP32, sir.'
-
-            light_ok = room.control('light', 'on')
-            fan_ok = room.control('fan', 'on')
-
-            if light_ok and fan_ok:
-                return 'Both on commands accepted, sir.'
-            if light_ok:
-                return 'Light command accepted, but fan command failed, sir.'
-            if fan_ok:
-                return 'Fan command accepted, but light command failed, sir.'
-
-            return 'Neither appliance responded, sir.'
+            _pending_appliance = ('all', state, time.monotonic() + 30)
+            return (f'Confirm, sir: turn both appliances {state}? '
+                    f'Say confirm all {state} within thirty seconds.')
 
         devices = {
             'fan': 'fan',
@@ -168,11 +194,9 @@ def handle(command):
 
         if target in devices:
             device = devices[target]
-
-            if room.control(device, state):
-                return f'{device.capitalize()} command accepted: {state}, sir.'
-
-            return f'I could not control the {device}, sir.'
+            _pending_appliance = (device, state, time.monotonic() + 30)
+            return (f'Confirm, sir: turn the {device} {state}? '
+                    f'Say confirm {device} {state} within thirty seconds.')
 
     if s in ('room status', 'appliance status', 'light status', 'fan status', 'is the light on', 'is the fan on'):
         try:

@@ -61,7 +61,14 @@ def start_server(on_greet):
                     if not valid:
                         continue
 
-                    ESP_IP = addr[0]
+                    # YH-014: a UDP packet is unauthenticated, so it must
+                    # never move ESP_IP (any LAN sender could redirect
+                    # appliance control to itself). Only the already-known
+                    # ESP32 may greet/heartbeat; address changes are adopted
+                    # solely through esp_discovery's identity-checked probe.
+                    if addr[0] != ESP_IP:
+                        continue
+
                     last_seen = time.monotonic()
 
                     if message == "YAHURO:PIR2":

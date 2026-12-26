@@ -3,6 +3,9 @@
 
 def normalize(command):
     text = command.lower().strip()
+    # Preserve a negative sign as a word so "volume to -10" is rejected
+    # downstream instead of silently becoming "volume to 10".
+    text = re.sub(r"-\s*(\d)", r"minus \1", text)
     text = re.sub(r"[^\w\s]", "", text)
     text = re.sub(r"\s+", " ", text)
 

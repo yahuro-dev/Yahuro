@@ -1,10 +1,16 @@
+import hmac
 import json
+import os
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import satellite_bridge
 
 HOST = "127.0.0.1"
 PORT = 8766
+# YH-009: /command requires this shared token (Authorization: Bearer <token>
+# or X-Yahuro-Token header). Fail closed when it is not configured, so a
+# random local process cannot drive Yahuro through the loopback endpoint.
+TOKEN = os.environ.get("YAHURO_SATELLITE_TOKEN", "").strip()
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -23,9 +29,26 @@ class Handler(BaseHTTPRequestHandler):
         else:
             self.reply(404, {"error": "Not found"})
 
+    def authorized(self):
+        if not TOKEN:
+            return False
+        supplied = self.headers.get("X-Yahuro-Token", "")
+        auth = self.headers.get("Authorization", "")
+        if not supplied and auth.lower().startswith("bearer "):
+            supplied = auth[7:].strip()
+        return bool(supplied) and hmac.compare_digest(supplied, TOKEN)
+
     def do_POST(self):
         if self.path != "/command":
             self.reply(404, {"error": "Not found"})
+            return
+
+        if not TOKEN:
+            self.reply(503, {"error": "Satellite token not configured"})
+            return
+
+        if not self.authorized():
+            self.reply(401, {"error": "Unauthorized"})
             return
 
         try:
@@ -74,5 +97,8 @@ def start():
         daemon=True
     ).start()
 
+    if not TOKEN:
+        print("[Satellite IPC] YAHURO_SATELLITE_TOKEN not set; "
+              "/command disabled", flush=True)
     print("[Satellite IPC] Online", flush=True)
     return server

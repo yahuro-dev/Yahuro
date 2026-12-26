@@ -1,4 +1,5 @@
 import sqlite3
+from contextlib import closing
 from pathlib import Path
 
 DB = Path(__file__).with_name("yahuro_memory.db")
@@ -9,7 +10,7 @@ def connect():
 
 
 def initialize():
-    with connect() as db:
+    with closing(connect()) as db, db:
         db.execute("""
             CREATE TABLE IF NOT EXISTS memory (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -37,7 +38,7 @@ def initialize():
 
 
 def remember(text):
-    with connect() as db:
+    with closing(connect()) as db, db:
         db.execute(
             "INSERT INTO memory(content) VALUES (?)",
             (text,)
@@ -45,7 +46,7 @@ def remember(text):
 
 
 def recall():
-    with connect() as db:
+    with closing(connect()) as db, db:
         rows = db.execute(
             "SELECT content FROM memory ORDER BY id"
         ).fetchall()
@@ -54,7 +55,7 @@ def recall():
 
 
 def add_note(text):
-    with connect() as db:
+    with closing(connect()) as db, db:
         db.execute(
             "INSERT INTO notes(content) VALUES (?)",
             (text,)
@@ -62,14 +63,14 @@ def add_note(text):
 
 
 def get_notes():
-    with connect() as db:
+    with closing(connect()) as db, db:
         return db.execute(
             "SELECT id, content FROM notes ORDER BY id"
         ).fetchall()
 
 
 def add_task(text):
-    with connect() as db:
+    with closing(connect()) as db, db:
         db.execute(
             "INSERT INTO tasks(content) VALUES (?)",
             (text,)
@@ -77,14 +78,14 @@ def add_task(text):
 
 
 def get_tasks():
-    with connect() as db:
+    with closing(connect()) as db, db:
         return db.execute(
             "SELECT id, content FROM tasks WHERE completed=0 ORDER BY id"
         ).fetchall()
 
 
 def complete_task(task_id):
-    with connect() as db:
+    with closing(connect()) as db, db:
         result = db.execute(
             "UPDATE tasks SET completed=1 WHERE id=? AND completed=0",
             (task_id,)

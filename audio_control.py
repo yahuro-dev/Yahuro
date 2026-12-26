@@ -4,15 +4,16 @@ from pycaw.pycaw import AudioUtilities
 def handle(command):
     cmd = command.lower().strip()
     cmd = cmd.replace("the volume", "volume")
+    cmd = re.sub(r"\b(?:minus|negative)\s+(\d{1,3})\b", r"-\1", cmd)
     cmd = cmd.replace("zero", "0")
 
-    cmd = re.sub(r'^(increase|decrease|set|reduce|lower|raise) to (\d{1,3})( percent)?$', r'\1 volume to \2', cmd)
+    cmd = re.sub(r'^(increase|decrease|set|reduce|lower|raise) to (-?\d{1,3})( percent)?$', r'\1 volume to \2', cmd)
     volume_first = re.fullmatch(r'volume (increase|decrease|set|reduce|raise|lower|change) to (.+)', cmd)
     if volume_first:
         cmd = volume_first.group(1) + ' volume to ' + volume_first.group(2)
 
     match = re.fullmatch(
-        r"(?:set|increase|decrease|reduce|lower|raise|change) volume to (\d{1,3})(?: percent)?",
+        r"(?:set|increase|decrease|reduce|lower|raise|change) volume to (-?\d{1,3})(?: percent)?",
         cmd
     )
 
@@ -28,6 +29,8 @@ def handle(command):
         "current volume"
     )
 
+    if match and not 0 <= int(match.group(1)) <= 100:
+        return "Please specify a volume between zero and 100, sir."
     if not match and cmd not in supported:
         return 'Please specify the desired volume percentage, sir.' if 'volume' in cmd else None
 

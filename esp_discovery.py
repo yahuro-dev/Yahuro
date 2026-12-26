@@ -1,4 +1,6 @@
+import hmac
 import json
+import os
 import socket
 import threading
 import time
@@ -18,7 +20,24 @@ def probe(host, timeout=0.65):
             return None
         with _opener.open("http://" + ip + "/status", timeout=timeout) as r:
             d = json.loads(r.read(8192))
-        if isinstance(d, dict) and all(k in d for k in ("light", "fan", "hold", "uptime_s")) and all(d[k] in (0,1) for k in ("light","fan","hold")) and isinstance(d["uptime_s"], int):
+        if not isinstance(d, dict):
+            return None
+        # YH-011: shape alone is not identity. The status payload must name
+        # this ESP32: a unique YAHURO_ESP_DEVICE_ID when configured
+        # (firmware returns it as device_id/device/name), otherwise the
+        # known Yahuro device names. Anything else is never adopted.
+        identities = [d[k] for k in ("device_id", "device", "name")
+                      if isinstance(d.get(k), str)]
+        expected = os.environ.get("YAHURO_ESP_DEVICE_ID", "").strip()
+        if expected:
+            identified = any(hmac.compare_digest(i, expected) for i in identities)
+        else:
+            identified = any(i in ("yahuro-esp32", "yahuro-esp") for i in identities)
+        if (identified
+                and all(k in d for k in ("light", "fan", "hold", "uptime_s"))
+                and all(type(d[k]) is int and d[k] in (0, 1)
+                        for k in ("light", "fan", "hold"))
+                and type(d["uptime_s"]) is int and d["uptime_s"] >= 0):
             return ip
     except Exception:
         pass

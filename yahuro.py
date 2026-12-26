@@ -52,7 +52,10 @@ import followup
 
 OLLAMA_URL = "http://localhost:11434/api/chat"
 
-MODEL = "yahuro-v2"  # V2 trained model (24 Dec 2026), was qwen2.5:1.5b
+# YH-005: default to the model setup.bat installs; opt into a custom
+# build (e.g. yahuro-v2) via YAHURO_MODEL / OLLAMA_MODEL in the environment.
+MODEL = (os.environ.get("YAHURO_MODEL") or os.environ.get("OLLAMA_MODEL")
+         or "qwen2.5:3b").strip() or "qwen2.5:3b"
 
 SYSTEM_PROMPT = (
     "You are Yahuro, the user's warm female personal AI assistant. Address him as sir naturally. "
@@ -831,11 +834,37 @@ _V2_PROCS = {"chrome": "chrome.exe", "firefox": "firefox.exe",
              "edge": "msedge.exe", "notepad": "notepad.exe",
              "spotify": "Spotify.exe"}
 
+_v2_pending_close = None  # (app, expiry) awaiting force-close confirmation
+
 def _v2_fast_action(command):
     import subprocess
+    global _v2_pending_close
     text = re.sub(r"[^\w\s]", " ", command.lower())
     text = " ".join(text.split())
     text = re.sub(r"^(?:hey |hi |hello )?(?:yahuro )?(?:please )?", "", text)
+    # YH-006: force-closing an app needs an explicit, time-boxed confirmation.
+    if _v2_pending_close is not None:
+        app, expires = _v2_pending_close
+        _v2_pending_close = None
+        if time.monotonic() < expires:
+            if text == f"confirm close {app}":
+                try:
+                    result = subprocess.run(
+                        ["taskkill", "/IM", _V2_PROCS[app], "/F"],
+                        capture_output=True, text=True, timeout=10)
+                except Exception:
+                    return f"I could not close {app.title()}, sir."
+                # YH-007: only claim success when taskkill actually succeeded.
+                if result.returncode == 0:
+                    return f"Closed {app.title()}, sir."
+                if result.returncode == 128:
+                    return f"{app.title()} was not running, sir."
+                return (f"I could not close {app.title()}, sir. "
+                        f"taskkill exited with code {result.returncode}.")
+            if text in ("cancel", "never mind", "no"):
+                return f"Cancelled, sir. {app.title()} stays open."
+    if text.startswith("confirm close "):
+        return "No matching pending close confirmation, sir."
     m = re.match(r"^(?:open|launch|start)\s+(.+)$", text) or \
         re.match(r"^(.+?)\s+(?:kholo|khol do|khol de)$", text)
     if m and m.group(1).strip() in _V2_APPS:
@@ -853,9 +882,9 @@ def _v2_fast_action(command):
         re.match(r"^(.+?)\s+band karo$", text)
     if m and m.group(1).strip() in _V2_PROCS:
         app = m.group(1).strip()
-        subprocess.run(["taskkill", "/IM", _V2_PROCS[app], "/F"],
-                       capture_output=True)
-        return f"Closed {app.title()}, sir."
+        _v2_pending_close = (app, time.monotonic() + 30)
+        return (f"Force-closing {app.title()} can lose unsaved work, sir. "
+                f"Say confirm close {app} within thirty seconds to proceed.")
     return None
 
 # ---------- Room greeting ----------
@@ -922,9 +951,9 @@ def _service_mobile_question():
     except _mobile_queue.Empty:
         return False
     try:
-        with satellite_bridge.lock:
-            if request_id not in satellite_bridge.pending:
-                return True
+        # YH-010: skip (and clean up) requests cancelled after a timeout.
+        if not satellite_bridge.begin(request_id):
+            return True
         answer = _process_mobile_question(question)
         satellite_bridge.complete(request_id, answer)
         print("[Satellite] AI response delivered", flush=True)
@@ -1043,14 +1072,30 @@ while True:
 
         import internet_tools
         import windows_tools
-        # YAHURO_MISHEAR: fix common STT mishears before routing
-        for wrong, right in (("go read", "gold rate"), ("board rate", "gold rate"),
-                             ("bolder", "gold rate"), ("go rate", "gold rate"),
-                             ("golden rate", "gold rate")):
-            if wrong in command.lower():
-                command = re.sub(wrong, right, command, flags=re.I)
-        # YAHURO_LIVE_FIRST: live questions go to Gemini+Search before router
-        if re.search(r"\b(gold|silver|rate|price|weather|news|score|petrol|diesel|dollar|bitcoin|stock)\b", command.lower()):
+        # YAHURO_MISHEAR: fix common STT mishears before routing. Only a
+        # whole short command is rewritten; a substring such as "bolder"
+        # inside a normal sentence must not become a gold-rate query.
+        _mishears = {"go read": "gold rate", "board rate": "gold rate",
+                     "go rate": "gold rate", "golden rate": "gold rate",
+                     "what is go read": "what is gold rate",
+                     "what is board rate": "what is gold rate"}
+        _stripped = command.strip().lower().rstrip('?.!')
+        if _stripped in _mishears:
+            command = _mishears[_stripped]
+        # YAHURO_LIVE_FIRST: explicit live questions go to Gemini+Search
+        # before the router; mere mentions (a story about gold, "remind me
+        # to read the news", "set a timer for the match score") do not.
+        _live_query = re.search(
+            r"\b(?:gold|silver|sona|chandi)\b(?:\s+\w+){0,3}?\s+(?:price|rate|bhav|kitna)\b"
+            r"|\b(?:price|rate)\s+(?:of\s+)?(?:gold|silver|bitcoin|petrol|diesel|dollar)\b"
+            r"|\b(?:current|latest|live|today'?s)\s+(?:weather|news|score|price|rate)\b"
+            r"|\b(?:weather\s+(?:in|today)|latest news|news headlines|live score|match score)\b"
+            r"|\b(?:bitcoin|petrol|diesel|stock)\s+price\b"
+            r"|\bwhat(?:'s| is) the (?:weather|score|price|rate)\b",
+            command.lower())
+        if _live_query and not re.match(
+                r"\s*(?:remind|set|start|cancel|write|tell me a story|make a note|add)\b",
+                command.lower()):
             ask_ai(command)
             continue
         result = _v2_fast_action(command)

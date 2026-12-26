@@ -13,14 +13,16 @@ def handle(command):
         return text
 
     if time.monotonic() < pending_until:
-        match = re.fullmatch(r"(\d{1,3})(?: percent)?", text)
+        match = re.fullmatch(r"(?:minus |negative )?(-?\d{1,3})(?: percent)?", text)
 
         if match:
             value = int(match.group(1))
-
-            if 0 <= value <= 100:
-                pending_until = 0
-                return f"set volume to {value}"
+            if text.startswith(("minus ", "negative ")):
+                value = -abs(value)
+            pending_until = 0
+            # Out-of-range values are returned so the volume handler can
+            # reject them explicitly instead of ignoring the answer.
+            return f"set volume to {value}"
 
         if text == "zero":
             pending_until = 0

@@ -59,7 +59,7 @@ def handle(command):
             base = 'https://www.youtube.com/results?search_query=' if 'youtube' in s.split(m[1],1)[0] else 'https://www.google.com/search?q='
             ok = webbrowser.open(base + urllib.parse.quote_plus(m[1]))
             return 'Search sent to your browser, sir.' if ok else 'I could not open your browser, sir.'
-        if re.search(r'\b(?:gold|silver|stock) price\b', s) and re.search(r'\b(?:today|current|live|price)\b',s):
+        if re.fullmatch(r"(?:(?:what is|what's|tell me|show me|check) (?:the )?)?(?:current |live |today's )?(?:gold|silver|stock)(?:'s)? (?:current |live )?price(?: today)?", s):
             ok = webbrowser.open('https://www.google.com/search?q='+urllib.parse.quote_plus(s))
             return 'I do not have a verified live price feed for that. I opened a browser search, sir.' if ok else 'I do not have a verified live price feed, sir.'
         if re.match(r'^(?:search the internet|search online|look up|check weather|latest news|live price)\b',s):
