@@ -99,3 +99,5 @@ The brain, dashboard, actions and Piper voice run locally. Optional cloud featur
 ## Licence
 
 MIT © Yash Singh. You may use, modify and share this code, including commercially, only if the copyright notice and this licence stay with it — credit to Yash Singh is required. Removing the name/notice removes your permission to use it.
+
+<p>AI tools provided by <a href="https://free.ai/" rel="sponsored">Free.ai</a></p>
