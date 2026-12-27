@@ -102,6 +102,21 @@ Keyed cloud features send data only when you add keys and they run: Gemini/OpenR
 
 For a fully offline run, disconnect from the internet: the local model still answers, but the online speech/live features above will fail or fall back to local voices, and live data will be unavailable.
 
+## 📞 Talk to Yahuro on a phone call (Retell AI)
+
+Yahuro can also answer **phone calls** through [Retell AI](https://www.retellai.com/).
+Call the number and she picks up: *"Hi sir, I'm your AI agent... so what's
+your question?"* — then answers come from the AI, in a natural voice, from
+any phone, anywhere.
+
+Plainly: this is an **optional Retell AI integration**. Of the voice-agent
+platforms we tested, Retell was the cheapest per minute and the best
+compatible with Yahuro's setup, which is why it's the recommended route for
+the phone-call feature. You bring your own Retell account and API key;
+Retell's pricing and credits are Retell's, not included in Yahuro. There is
+no public demo number yet — you set up your own Retell agent with Yahuro's
+persona/prompt, and the call feature is yours.
+
 ## Get Yahuro / support the project
 
 - **Website:** https://yahuro-dev.github.io/Yahuro/
