@@ -10,6 +10,10 @@ import re
 
 import gui_bridge
 
+from sentry_init import init_sentry
+
+init_sentry()
+
 # YAHURO_VOICE_V31
 
 import requests

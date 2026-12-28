@@ -98,6 +98,8 @@ The Ollama brain, dashboard, desktop actions and local voices (Piper/pyttsx3, wh
 - **Edge TTS** (the fallback voice): the reply text is sent to Microsoft's Edge speech service to synthesize.
 - **Live tools** (weather, news, gold/silver, currency, Wikipedia, web search): your query terms are sent to those public APIs/sites.
 
+- **Sentry error reporting (opt-in, OFF by default):** nothing is sent unless you set `YAHURO_TELEMETRY=1`. When enabled, unhandled errors (stack trace, OS/Python version — no conversations, memories, or audio) go to the Yahuro Sentry project so bugs get fixed faster. Error monitoring sponsored by [Sentry](https://sentry.io/for/open-source/).
+
 Keyed cloud features send data only when you add keys and they run: Gemini/OpenRouter (questions), Deepgram (speech audio), Cartesia (reply text for voice synthesis), Voyage (memory embedding text).
 
 For a fully offline run, disconnect from the internet: the local model still answers, but the online speech/live features above will fail or fall back to local voices, and live data will be unavailable.
